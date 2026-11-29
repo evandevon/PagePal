@@ -16,8 +16,26 @@ import { SPEECH_LANG } from './config.js';
 
 const Ctor = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : undefined;
 
-/** 'ok' | 'unsupported' (no API, e.g. Firefox) | 'insecure' (not https) */
+/**
+ * True in a web app added to the Home Screen on an iPad or iPhone. Apple
+ * doesn't give those speech recognition (WebKit bug 225298), even though the
+ * same site can use it in Safari. The keyboard's own microphone still works.
+ */
+export function isIosHomeScreenApp() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS reports as a Mac
+  const standalone = navigator.standalone === true ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches);
+  return ios && standalone;
+}
+
+/**
+ * 'ok' | 'home-screen' (iPad Home Screen app: use the keyboard's microphone)
+ * | 'unsupported' (no API, e.g. Firefox) | 'insecure' (not https)
+ */
 export function dictationStatus() {
+  if (isIosHomeScreenApp()) return 'home-screen';
   if (!Ctor) return 'unsupported';
   if (window.isSecureContext === false) return 'insecure';
   return 'ok';

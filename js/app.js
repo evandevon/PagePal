@@ -700,7 +700,12 @@ $('#tool-hear').addEventListener('click', () => {
 // Talk (from the press-and-hold menu): words go into the answer box made
 // for them (or the selected one, or a new one).
 let viewerDictation = null;
-if (dictationStatus() !== 'ok') {
+// In a Home Screen app on iPad, Apple turns off speech recognition for
+// websites, so Talk opens the answer box and points to the keyboard's 🎤.
+const keyboardTalk = dictationStatus() === 'home-screen';
+if (keyboardTalk) {
+  // Talk stays in the menu (see the page menu's click handler).
+} else if (dictationStatus() !== 'ok') {
   // No speech recognition in this browser: don't offer Talk.
   $('#page-menu [data-add="talk"]').hidden = true;
 } else {
@@ -815,6 +820,11 @@ pageMenu.addEventListener('click', e => {
   hidePageMenu();
   if (what === 'draw') {
     startDrawing();
+  } else if (what === 'talk' && keyboardTalk) {
+    setTool('text');
+    annot.placeAt('text', page, fx, fy); // focuses the box, so the keyboard opens
+    if (wsSession) wsSession.logEvent('keyboard_dictation_hint');
+    toast('Tap the microphone 🎤 on the keyboard, then talk. Tap it again when you’ve finished.', 7000);
   } else if (what === 'talk') {
     setTool('text');
     annot.placeAt('text', page, fx, fy, { focus: false });
