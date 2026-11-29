@@ -10,7 +10,8 @@ const DEFAULTS = {
   voiceName: '',           // '' = pick the best English voice automatically
   speechRate: 0.88,        // same default as Word Helper
   teacherEmail: '',        // pre-fills "Email summary"
-  teacher: null,           // {name, url, secret} from the class QR code (Send to teacher)
+  teacher: null,           // {name, url, secret}: the class used last (see classes.js)
+  classes: [],             // every class on this device (see classes.js)
 };
 
 // Other pages on the same site share these settings: the Classroom Inbox
@@ -52,6 +53,17 @@ export function getSettings() {
 
 export function getSetting(name) {
   return load()[name];
+}
+
+/** Change several settings in one save (e.g. a class list and the last-used class). */
+export function setSettings(changes) {
+  reloadSettings(); // pick up changes from other tabs first
+  const s = load();
+  const changed = Object.keys(changes).filter(k => !same(s[k], changes[k]));
+  if (!changed.length) return;
+  changed.forEach(k => { s[k] = changes[k]; });
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full or blocked */ }
+  changed.forEach(k => listeners.forEach(fn => fn(k, s[k])));
 }
 
 export function setSetting(name, value) {

@@ -23,6 +23,7 @@ PagePal builds on two earlier projects: [Say It, Spell It](https://evandevon.git
 PagePal is a worksheet tool: the home screen is just the student's name, **Get a worksheet** and **My worksheets**. When a worksheet is done, **Send** offers:
 
 - **Send to teacher:** (after joining with a class QR code or link from [Classroom Inbox](https://evandevon.github.io/classroom_inbox/)) a row in the teacher's **PagePal submissions** spreadsheet with the answers and stats, and a PDF of the worksheet in their Drive.
+  - **Shared iPads, several classes:** each iPad keeps a list of classes (Settings › Classes on this iPad: add with a class QR code or link, remove with Remove). With more than one, the Send dialog asks *My class*; each worksheet remembers the class it was sent to. The list is shared with Word Helper and the Classroom Inbox join page (`pagepal.settings` → `classes`, plus `teacher` = the class used last, for older versions); see `js/classes.js`.
 - **Email or share:** opens the iPad share sheet with the CSV report and page pictures (Mail, AirDrop, Google Classroom, Seesaw, Drive).
 - **Email summary:** an email draft with a short text summary, addressed to the teacher's email from Settings.
 - **Save to Files:** downloads the CSV report and page pictures. On iPad they land in Files › Downloads.

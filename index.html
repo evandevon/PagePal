@@ -282,6 +282,8 @@
         <p id="sd-name-hint" class="note send-name-hint" hidden>Give your worksheet a name your teacher will know, like “Fractions page 12”.</p>
       </div>
       <dl id="send-dialog-stats" class="stats"></dl>
+      <label id="sd-class-row" class="send-name send-class" hidden><span>My class</span>
+        <select id="sd-class"></select></label>
       <div class="send-tools options stack">
         <button id="sd-teacher" class="tool-btn primary" type="button" hidden>Send to teacher</button>
         <button id="sd-connect" class="tool-btn" type="button" hidden>Connect to my teacher (scan class QR code)</button>
@@ -317,16 +319,16 @@
       <label for="set-teacher-email">Teacher's email (for “Email summary”)</label>
       <input id="set-teacher-email" type="email" autocomplete="off" placeholder="teacher@school.edu.au">
 
-      <label>My teacher</label>
+      <label id="lbl-classes">Classes on this iPad</label>
+      <p id="set-teacher-status" class="note">No classes yet. Add one to send work to a teacher.</p>
+      <ul id="set-classes" class="class-list" aria-labelledby="lbl-classes"></ul>
       <div class="teacher-row">
-        <span id="set-teacher-status" class="note">Not connected</span>
-        <button id="btn-connect-teacher" class="tool-btn" type="button">Scan class QR code</button>
-        <button id="btn-disconnect-teacher" class="tool-btn quiet" type="button" hidden>Disconnect</button>
+        <button id="btn-connect-teacher" class="tool-btn" type="button">Add a class: scan its QR code</button>
       </div>
       <label for="set-teacher-link">Or paste a class link from your teacher</label>
       <div class="teacher-row">
         <input id="set-teacher-link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://evandevon.github.io/…">
-        <button id="btn-teacher-link" class="tool-btn" type="button">Connect</button>
+        <button id="btn-teacher-link" class="tool-btn" type="button">Add</button>
       </div>
 
 

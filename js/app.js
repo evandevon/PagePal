@@ -2,7 +2,8 @@
 
 import { APP_VERSION } from './config.js';
 import { $, toast, hideToast, escapeHtml, showBusy, setBusyText, pickFile } from './ui.js';
-import { getSettings, getSetting, setSetting, onSettingChange } from './settings.js';
+import { getSettings, getSetting, setSetting, setSettings, onSettingChange } from './settings.js';
+import { classKey, classesIn, addingClass, removingClass, findClass } from './classes.js';
 import { DISPLAY_MODES, applyDisplayMode } from './display-modes.js';
 import * as tts from './tts.js';
 import { Dictation, dictationStatus } from './dictation.js';
@@ -211,7 +212,12 @@ async function connectTeacher(teacher) {
     toast('That class QR code has expired. Ask your teacher for a new one.', 6000);
     return false;
   }
-  if (!confirm(`Send your work to ${teacher.name}?\n\nOnly say yes to a QR code or link your teacher gave you.`)) return false;
+  const have = classesIn(getSettings());
+  const already = have.some(c => classKey(c) === classKey(teacher));
+  const ask = have.length && !already
+    ? `Add ${teacher.name} to this iPad’s classes?\n\nIt keeps ${have.map(c => c.name).join(', ')} too. Only say yes to a QR code or link your teacher gave you.`
+    : `Send your work to ${teacher.name}?\n\nOnly say yes to a QR code or link your teacher gave you.`;
+  if (!confirm(ask)) return false;
   let saved = teacher;
   if (teacher.join) {
     const hide = showBusy('Connecting to your teacher…');
@@ -223,9 +229,12 @@ async function connectTeacher(teacher) {
     }
     saved = { name: teacher.name, url: teacher.url, secret: result.key };
   }
-  setSetting('teacher', saved);
+  setSettings(addingClass(getSettings(), saved));
   renderTeacher();
-  toast(`Connected. Your work will go to ${saved.name}.`, 4000);
+  const count = classesIn(getSettings()).length;
+  toast(count > 1
+    ? `Added ${saved.name}. When you send work, choose your class.`
+    : `Connected. Your work will go to ${saved.name}.`, 5000);
   return true;
 }
 
@@ -481,11 +490,12 @@ function namesReady() {
 }
 
 /** Remember that this worksheet went somewhere, for the "My worksheets" list. */
-function markSent(how) {
+function markSent(how, cls) {
   const rec = currentWorksheet();
   if (!rec) return;
   rec.sentAt = Date.now();
   rec.sentHow = how;
+  if (cls) rec.sentClass = classKey(cls); // re-sends go to the same class
   rec.editedSinceSent = false;
   flushSave();
 }
@@ -555,7 +565,7 @@ async function runSend(fn, work, button, how) {
   const hide = showBusy('Getting your work ready…');
   try {
     const result = await fn(work);
-    if (result === true || result === 'shared' || result === 'saved') markSent(how);
+    if (result === true || result === 'shared' || result === 'saved') markSent(how, work.sentClass);
   } catch (err) {
     console.warn(err);
     toast('Something went wrong. Try again.', 5000);
@@ -572,12 +582,21 @@ $('#sd-email').addEventListener('click', () => {
   sendDialog.close();
   emailSummary(worksheetWork());
 });
-$('#sd-teacher').addEventListener('click', e => runSend(sendToTeacher, worksheetWork(), e.currentTarget, 'Sent'));
+$('#sd-teacher').addEventListener('click', e => {
+  const cls = sendClass();
+  if (!cls) { toast('Choose your class first.', 3000); $('#sd-class').focus(); return; }
+  const work = { ...worksheetWork(), sentClass: cls };
+  runSend(async w => {
+    const ok = await sendToTeacher(w, cls);
+    if (ok) setSettings({ teacher: cls }); // the class used last
+    return ok;
+  }, work, e.currentTarget, 'Sent');
+});
 sendDialog.addEventListener('click', e => { if (e.target === sendDialog) sendDialog.close(); });
 $('#sd-connect').addEventListener('click', async () => {
   sendDialog.close();
   const text = await scanQr();
-  if (text && (await handleLinkText(text)) && getSetting('teacher')) $('#viewer-send').click(); // back to Send, now with the teacher
+  if (text && (await handleLinkText(text)) && classesIn(getSettings()).length) $('#viewer-send').click(); // back to Send, now with the class
 });
 
 // ── Answer tools on the worksheet ─────────────────────
@@ -888,26 +907,72 @@ emailInput.value = settings.teacherEmail || '';
 emailInput.addEventListener('change', () => setSetting('teacherEmail', emailInput.value.trim()));
 
 
-/** The Send dialog's "Send to …" / "Connect to my teacher" buttons. */
+/**
+ * The Send dialog's class: none → "Connect to my teacher"; one → "Send to …";
+ * several → a "My class" list. The worksheet remembers the class it was sent
+ * to; otherwise a shared iPad makes the student choose (never a guess).
+ */
 function renderSendTeacher() {
-  const teacher = getSetting('teacher');
-  $('#sd-teacher').hidden = !teacher;
-  $('#sd-connect').hidden = !!teacher;
-  if (teacher) $('#sd-teacher').textContent = `Send to ${teacher.name}`;
+  const classes = classesIn(getSettings());
+  const sel = $('#sd-class');
+  const keep = sel.value;
+  $('#sd-teacher').hidden = !classes.length;
+  $('#sd-connect').hidden = !!classes.length;
+  $('#sd-class-row').hidden = classes.length < 2;
+  if (classes.length < 2) { sel.innerHTML = ''; updateSendButton(); return; }
+  const rec = currentWorksheet();
+  const remembered = rec && rec.sentClass && classes.some(c => classKey(c) === rec.sentClass) ? rec.sentClass : '';
+  const chosen = classes.some(c => classKey(c) === keep) ? keep : remembered;
+  sel.innerHTML = '<option value="">Choose your class…</option>' +
+    classes.map(c => `<option value="${escapeHtml(classKey(c))}">${escapeHtml(c.name)}</option>`).join('');
+  sel.value = chosen;
+  updateSendButton();
 }
 
+/** The class the student is sending to, or null if they still need to choose. */
+function sendClass() {
+  const classes = classesIn(getSettings());
+  if (classes.length === 1) return classes[0];
+  return findClass(getSettings(), $('#sd-class').value);
+}
+
+function updateSendButton() {
+  const cls = sendClass();
+  $('#sd-teacher').textContent = cls ? `Send to ${cls.name}` : 'Send to my teacher';
+}
+$('#sd-class').addEventListener('change', updateSendButton);
+
 function renderTeacher() {
-  const t = getSetting('teacher');
-  $('#set-teacher-status').textContent = t ? `Sending work to ${t.name}` : 'Not connected';
-  $('#btn-connect-teacher').textContent = t ? 'Scan a new class QR code' : 'Scan class QR code';
-  $('#btn-disconnect-teacher').hidden = !t;
+  const classes = classesIn(getSettings());
+  const list = $('#set-classes');
+  list.innerHTML = '';
+  $('#set-teacher-status').hidden = classes.length > 0;
+  classes.forEach(c => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'class-name';
+    name.textContent = c.name;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'tool-btn quiet';
+    del.textContent = 'Remove';
+    del.setAttribute('aria-label', `Remove ${c.name}`);
+    del.addEventListener('click', () => {
+      if (!confirm(`Remove ${c.name} from this iPad?\n\nWork can’t be sent to ${c.name} from this iPad until its class QR code or link is added again.`)) return;
+      setSettings(removingClass(getSettings(), classKey(c)));
+      renderTeacher();
+    });
+    li.append(name, del);
+    list.append(li);
+  });
+  $('#btn-connect-teacher').textContent = classes.length ? 'Add another class: scan its QR code' : 'Add a class: scan its QR code';
 }
 renderTeacher();
-// Another tab (Classroom Inbox's join page, or Word Helper) changed the teacher.
+// Another tab (Classroom Inbox's join page, or Word Helper) changed the classes.
 onSettingChange(name => {
-  if (name !== 'teacher') return;
+  if (name !== 'teacher' && name !== 'classes') return;
   renderTeacher();
-  renderSendTeacher();
+  if (sendDialog.open) renderSendTeacher();
 });
 $('#btn-connect-teacher').addEventListener('click', async () => {
   dialog.close();
@@ -927,11 +992,6 @@ async function connectFromPastedLink() {
 }
 $('#btn-teacher-link').addEventListener('click', connectFromPastedLink);
 $('#set-teacher-link').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); connectFromPastedLink(); } });
-$('#btn-disconnect-teacher').addEventListener('click', () => {
-  if (!confirm('Stop sending work to this teacher?')) return;
-  setSetting('teacher', null);
-  renderTeacher();
-});
 
 $('#app-version').textContent = 'v' + APP_VERSION;
 $('#home-version').textContent = 'v' + APP_VERSION; // small print beside the name on the home screen

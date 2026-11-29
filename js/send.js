@@ -144,9 +144,9 @@ export const INBOX_ERRORS = {
   paused: 'Your teacher’s inbox is turned off right now. Tell your teacher.',
 };
 
-export async function sendToTeacher(work) {
-  const teacher = getSetting('teacher');
-  if (!teacher) { toast('Connect to your teacher first: Settings › Connect to my teacher.'); return false; }
+/** Send to one class's inbox (the one the student picked). */
+export async function sendToTeacher(work, teacher = getSetting('teacher')) {
+  if (!teacher) { toast('Add your class first: Settings › Classes on this iPad.'); return false; }
   const images = work.pageImages ? await work.pageImages() : [];
   const title = `${work.session.student} – ${work.session.worksheet}`;
   const pdf = images.length ? { type: 'application/pdf', base64: await blobToBase64(await workPdf(images, title)) } : undefined;

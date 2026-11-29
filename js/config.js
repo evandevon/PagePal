@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.12.1'; // Home Screen app: Talk uses the keyboard's microphone (Apple blocks speech recognition there)
+export const APP_VERSION = '0.13.0'; // several classes per iPad: pick the class when sending
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';
