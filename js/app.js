@@ -3,7 +3,7 @@
 import { APP_VERSION } from './config.js';
 import { $, toast, hideToast, escapeHtml, showBusy, setBusyText, pickFile } from './ui.js';
 import { getSettings, getSetting, setSetting, setSettings, onSettingChange } from './settings.js';
-import { classKey, classesIn, addingClass, removingClass, findClass } from './classes.js';
+import { classKey, membershipKey, classesIn, membershipsIn, addingMembership, removingMembership, findClass, refreshMemberships, describeMembership } from './classes.js';
 import { DISPLAY_MODES, applyDisplayMode } from './display-modes.js';
 import * as tts from './tts.js';
 import { Dictation, dictationStatus } from './dictation.js';
@@ -20,7 +20,7 @@ import { initViewer, openWorksheet, closeWorksheet, currentWorksheet, currentAnn
 import { speakable, warmUpOcr, errorDetail, releaseReader } from './page-text.js';
 import { TEMPLATES, renderTemplate } from './templates.js';
 import { COLORS, COLOR_NAMES, answerText } from './annotate.js';
-import { shareWork, saveWork, emailSummary, sendToTeacher, joinInbox, INBOX_ERRORS, SEND_HELP } from './send.js';
+import { shareWork, saveWork, emailSummary, sendToTeacher, joinInbox, postJson, INBOX_ERRORS, SEND_HELP } from './send.js';
 
 const settings = getSettings();
 
@@ -206,36 +206,57 @@ async function openLink(link) {
   }
 }
 
-/** A class QR code: connect this iPad so Send to teacher goes to that sheet. */
+/** A class QR code: connect this iPad so Send to teacher goes to that inbox. */
 async function connectTeacher(teacher) {
-  if (teacher.join && teacher.expires && Date.now() > teacher.expires) {
+  // Older links carry a key instead of a join code: inboxes from version 8 don't take those.
+  if (!teacher.join || (teacher.expires && Date.now() > teacher.expires)) {
     toast('That class QR code has expired. Ask your teacher for a new one.', 6000);
     return false;
   }
   const have = classesIn(getSettings());
-  const already = have.some(c => classKey(c) === classKey(teacher));
-  const ask = have.length && !already
-    ? `Add ${teacher.name} to this iPad’s classes?\n\nIt keeps ${have.map(c => c.name).join(', ')} too. Only say yes to a QR code or link your teacher gave you.`
-    : `Send your work to ${teacher.name}?\n\nOnly say yes to a QR code or link your teacher gave you.`;
+  const ask = `Connect this iPad to ${teacher.name}?\n\n` +
+    (have.length ? `It keeps ${have.map(c => c.name).join(', ')} too. ` : '') +
+    'Only say yes to a QR code or link your teacher gave you.';
   if (!confirm(ask)) return false;
-  let saved = teacher;
-  if (teacher.join) {
-    const hide = showBusy('Connecting to your teacher…');
-    const result = await joinInbox(teacher.url, teacher.join);
-    hide();
-    if (!result.ok || !result.key) {
-      toast(INBOX_ERRORS[result.error] || 'Couldn’t connect: ' + result.error, 6000);
-      return false;
-    }
-    saved = { name: teacher.name, url: teacher.url, secret: result.key };
+  const hide = showBusy('Connecting to your teacher…');
+  const result = await joinInbox(teacher.url, teacher.join);
+  hide();
+  if (!result.ok || !result.key || !result.scope) {
+    toast(INBOX_ERRORS[result.ok ? 'bad-reply' : result.error] || 'Couldn’t connect: ' + result.error, 6000);
+    return false;
   }
-  setSettings(addingClass(getSettings(), saved));
+  const classes = Array.isArray(result.classes) ? result.classes : [];
+  setSettings(addingMembership(getSettings(), { url: teacher.url, secret: String(result.key), scope: String(result.scope), label: String(result.label || teacher.name), classes }));
   renderTeacher();
   const count = classesIn(getSettings()).length;
-  toast(count > 1
-    ? `Added ${saved.name}. When you send work, choose your class.`
-    : `Connected. Your work will go to ${saved.name}.`, 5000);
+  toast(!classes.length ? 'Connected. Your teacher hasn’t added any classes to this code yet.'
+    : count > 1 ? 'Connected. When you send work, choose your class.'
+      : `Connected. Your work will go to ${classes[0].name}.`, 5000);
   return true;
+}
+
+/**
+ * Ask each teacher's inbox for its classes again (at most once a minute
+ * unless forced), so classes the teacher added appear and removed ones go.
+ */
+let refreshing = null;
+function refreshClassLists(force = false) {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const changes = await refreshMemberships(getSettings(), postJson, { force });
+      if (changes) {
+        setSettings(changes);
+        renderTeacher();
+        if (sendDialog.open) renderSendTeacher(false);
+      }
+    } catch (err) {
+      console.warn('Could not check the class list', err);
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
 }
 
 /** Text from a QR code, a paste, or the page address. */
@@ -625,9 +646,10 @@ $('#sd-teacher').addEventListener('click', e => {
   if (!cls) { toast('Choose your class first.', 3000); $('#sd-class').focus(); return; }
   const work = { ...worksheetWork(), sentClass: cls };
   runSend(async w => {
-    const ok = await sendToTeacher(w, cls);
-    if (ok) setSettings({ teacher: cls }); // the class used last
-    return ok;
+    const result = await sendToTeacher(w, cls);
+    if (result === true) setSettings({ lastClass: classKey(cls) }); // the class used last
+    else if (result === 'no-class' || result === 'wrong-code') refreshClassLists(true);
+    return result === true;
   }, work, e.currentTarget, 'Sent');
 });
 sendDialog.addEventListener('click', e => { if (e.target === sendDialog) sendDialog.close(); });
@@ -950,7 +972,8 @@ emailInput.addEventListener('change', () => setSetting('teacherEmail', emailInpu
  * several → a "My class" list. The worksheet remembers the class it was sent
  * to; otherwise a shared iPad makes the student choose (never a guess).
  */
-function renderSendTeacher() {
+function renderSendTeacher(check = true) {
+  if (check) refreshClassLists();
   const classes = classesIn(getSettings());
   const sel = $('#sd-class');
   const keep = sel.value;
@@ -980,35 +1003,44 @@ function updateSendButton() {
 }
 $('#sd-class').addEventListener('change', updateSendButton);
 
+/** Settings › Classes on this iPad: one line per class code joined, with its classes. */
 function renderTeacher() {
-  const classes = classesIn(getSettings());
+  const memberships = membershipsIn(getSettings());
   const list = $('#set-classes');
   list.innerHTML = '';
-  $('#set-teacher-status').hidden = classes.length > 0;
-  classes.forEach(c => {
+  $('#set-teacher-status').hidden = memberships.length > 0;
+  memberships.forEach(m => {
     const li = document.createElement('li');
-    const name = document.createElement('span');
-    name.className = 'class-name';
-    name.textContent = c.name;
+    const text = document.createElement('span');
+    text.className = 'class-name';
+    const what = describeMembership(m);
+    text.textContent = what;
+    if (!m.scope.startsWith('class:') && m.classes.length && !m.stale) {
+      const names = document.createElement('small');
+      names.className = 'class-names';
+      names.textContent = m.classes.map(c => c.name).join(', ');
+      text.append(document.createElement('br'), names);
+    }
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'tool-btn quiet';
     del.textContent = 'Remove';
-    del.setAttribute('aria-label', `Remove ${c.name}`);
+    del.setAttribute('aria-label', `Remove ${what}`);
     del.addEventListener('click', () => {
-      if (!confirm(`Remove ${c.name} from this iPad?\n\nWork can’t be sent to ${c.name} from this iPad until its class QR code or link is added again.`)) return;
-      setSettings(removingClass(getSettings(), classKey(c)));
+      if (!confirm(`Remove ${what} from this iPad?\n\nWork can’t be sent to these classes from this iPad until their class QR code or link is added again.`)) return;
+      setSettings(removingMembership(getSettings(), membershipKey(m)));
       renderTeacher();
     });
-    li.append(name, del);
+    li.append(text, del);
     list.append(li);
   });
-  $('#btn-connect-teacher').textContent = classes.length ? 'Add another class: scan its QR code' : 'Add a class: scan its QR code';
+  $('#btn-connect-teacher').textContent = memberships.length ? 'Add another class: scan its QR code' : 'Add a class: scan its QR code';
 }
 renderTeacher();
+refreshClassLists();
 // Another tab (Classroom Inbox's join page, or Word Helper) changed the classes.
 onSettingChange(name => {
-  if (name !== 'teacher' && name !== 'classes') return;
+  if (name !== 'memberships') return;
   renderTeacher();
   if (sendDialog.open) renderSendTeacher();
 });

@@ -110,7 +110,7 @@ export async function workPdf(blobs, title) {
  * Plain text body = a "simple" request, so the browser sends it without a
  * pre-flight check that Apps Script can't answer.
  */
-async function postJson(url, body) {
+export async function postJson(url, body) {
   let res;
   try {
     res = await fetch(url, { method: 'POST', body: JSON.stringify(body) });
@@ -134,7 +134,8 @@ export function joinInbox(url, join) {
 }
 
 export const INBOX_ERRORS = {
-  'wrong-code': 'Your teacher’s class QR code has changed. Add the new one (Settings › Add a class).',
+  'wrong-code': 'This iPad has been disconnected from your teacher’s inbox. Scan a new class QR code (Settings › Add a class).',
+  'no-class': 'That class isn’t in your teacher’s inbox any more. Choose another class, or ask your teacher.',
   'expired-join': 'That class QR code has expired. Ask your teacher for a new one.',
   busy: 'Your teacher’s inbox is very busy right now. Wait a minute and try again.',
   'too-big': 'This work is too big to send. Try sending fewer pages.',
@@ -147,15 +148,19 @@ export const INBOX_ERRORS = {
   limit: 'Your teacher’s inbox has reached today’s limit. Try again tomorrow, or tell your teacher.',
 };
 
-/** Send to one class's inbox (the one the student picked). */
-export async function sendToTeacher(work, teacher = getSetting('teacher')) {
-  if (!teacher) { toast('Add your class first: Settings › Classes on this iPad.'); return false; }
+/**
+ * Send to one class (the one the student picked): {url, secret, id, name},
+ * from classes.js. → true, or the inbox's error code.
+ */
+export async function sendToTeacher(work, teacher) {
+  if (!teacher) { toast('Add your class first: Settings › Classes on this iPad.'); return 'no-class'; }
   const images = work.pageImages ? await work.pageImages() : [];
   const title = `${work.session.student} – ${work.session.worksheet}`;
   const pdf = images.length ? { type: 'application/pdf', base64: await blobToBase64(await workPdf(images, title)) } : undefined;
   const result = await postToInbox(teacher, {
     student: work.session.student,
     worksheet: work.session.worksheet,
+    classId: teacher.id,
     className: teacher.name,
     sentAt: new Date().toISOString(),
     stats: work.session.stats(work.answer),
@@ -170,7 +175,7 @@ export async function sendToTeacher(work, teacher = getSetting('teacher')) {
     return true;
   }
   toast(INBOX_ERRORS[result.error] || 'Couldn’t send: ' + result.error, 6000);
-  return false;
+  return result.error || 'failed';
 }
 
 // ── What each option does (shown under the buttons, and in full with ⓘ) ──

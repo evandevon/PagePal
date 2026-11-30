@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.14.0'; // Clear old worksheets, trash icon, first name and initial, iPad ID for fair-use limits, Content Security Policy
+export const APP_VERSION = '0.15.0'; // Classroom Inbox v8: class codes for all classes or a group, class lists kept up to date
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';

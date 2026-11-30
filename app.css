@@ -931,6 +931,7 @@ body.mode-highcontrast .tw.speaking { background: rgba(255, 230, 0, 0.55); box-s
 .class-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line, #d9d9e3); border-radius: 12px; }
 .class-list .class-name { flex: 1; font-weight: 600; overflow-wrap: anywhere; }
 .class-list .class-last { font-weight: 400; font-size: .85em; opacity: .75; }
+.class-list .class-names { font-weight: 400; font-size: .85em; opacity: .8; }
 .send-class { margin: 4px 0 10px; }
 .send-class select { width: 100%; }
 

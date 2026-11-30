@@ -23,7 +23,7 @@ PagePal builds on two earlier projects: [Say It, Spell It](https://evandevon.git
 PagePal is a worksheet tool: the home screen is just the student's name, **Get a worksheet** and **My worksheets**. When a worksheet is done, **Send** offers:
 
 - **Send to teacher:** (after joining with a class QR code or link from [Classroom Inbox](https://evandevon.github.io/classroom_inbox/)) a row in the teacher's **PagePal submissions** spreadsheet with the answers and stats, and a PDF of the worksheet in their Drive.
-  - **Shared iPads, several classes:** each iPad keeps a list of classes (Settings › Classes on this iPad: add with a class QR code or link, remove with Remove). With more than one, the Send dialog asks *My class*; each worksheet remembers the class it was sent to. The list is shared with Word Helper and the Classroom Inbox join page (`pagepal.settings` → `classes`, plus `teacher` = the class used last, for older versions); see `js/classes.js`.
+  - **Shared iPads, several classes:** an iPad joins with class codes (Settings › Classes on this iPad: add with a class QR code or link, remove with Remove). A code can cover all of a teacher's classes, a group of them, or one class; before sending, PagePal asks the inbox for the current list, so classes the teacher adds or removes in their sheet appear or go by themselves. With more than one class, the Send dialog asks *My class*; each worksheet remembers the class it was sent to. The list is shared with Word Helper and the Classroom Inbox join page (`pagepal.settings` → `memberships`); see `js/classes.js`.
 - **Email or share:** opens the iPad share sheet with the CSV report and page pictures (Mail, AirDrop, Google Classroom, Seesaw, Drive).
 - **Email summary:** an email draft with a short text summary, addressed to the teacher's email from Settings.
 - **Save to Files:** downloads the CSV report and page pictures. On iPad they land in Files › Downloads.
@@ -132,8 +132,8 @@ Tips for tidy folders: students type **first name and surname initial** (`Mia S`
 In brief:
 
 - **No server of ours.** Work goes from the iPad straight to the teacher's own Classroom Inbox, an Apps Script in their Google account, which files it in their Google Drive.
-- **Two keys.** The teacher key runs the inbox; the sending key a device gets by joining can only send. Nothing can be read back through the inbox.
-- **Class codes, not keys, on the wall.** A class QR code or link holds a join code that can expire and can be limited to a number of iPads, and can be cancelled.
+- **Run only from the teacher's own Google Sheet.** There's no teacher password: classes, class codes, pausing and limits are all in the sheet, protected by the teacher's Google sign-in. The sending key a device gets by joining can only send work and fetch the current class names. Nothing can be read back through the inbox.
+- **Class codes, not keys, on the wall.** A class QR code or link holds a join code that can expire, can be limited to a number of iPads, and can be cancelled. A code can cover all of a teacher's classes, a group, or one class; joined iPads ask the inbox for the current class list before sending.
 - **Limits** the teacher sets: sends per day, sends per iPad per day (using a random ID this browser makes, `deviceId` in `pagepal.settings`), joins per day.
 - **File checks and no formulas** in the teacher's spreadsheets.
 - **Content Security Policy** on `index.html` and `teacher.html`: only PagePal's own scripts run (WebAssembly is allowed for the on-device text reader; inline styles for Word documents); connections are allowed to `https:` addresses so worksheets can be opened from any link. The start-up check is in `js/boot.js`, not inline.

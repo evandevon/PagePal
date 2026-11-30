@@ -10,8 +10,8 @@ const DEFAULTS = {
   voiceName: '',           // '' = pick the best English voice automatically
   speechRate: 0.88,        // same default as Word Helper
   teacherEmail: '',        // pre-fills "Email summary"
-  teacher: null,           // {name, url, secret}: the class used last (see classes.js)
-  classes: [],             // every class on this device (see classes.js)
+  memberships: [],         // the class codes this device joined with, and their classes (see classes.js)
+  lastClass: '',           // the class picked last time (see classes.js)
 };
 
 // Other pages on the same site share these settings: the Classroom Inbox
