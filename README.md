@@ -127,16 +127,18 @@ Tips for tidy folders: students type **first name and surname initial** (`Mia S`
 
 ## Security
 
-How sending work to a teacher is protected (the inbox itself is described in the [Classroom Inbox README](https://github.com/evandevon/classroom_inbox#readme)):
+**IT admins:** the full [Security overview for IT admins](https://github.com/evandevon/classroom_inbox#security-overview-for-it-admins) covers PagePal, Word Helper and the inbox together: what's collected, where it goes, the controls, and the remaining risks.
 
-- **No server of ours.** Work goes from the iPad straight to the teacher's own Classroom Inbox: an Apps Script web app the teacher deploys from their Google Sheet, which files it in their Google Drive.
-- **Narrow permissions.** The inbox script's `appsscript.json` limits it to its own sheet and the Drive files it creates (`spreadsheets.currentonly`, `drive.file`). It uses the Drive and Sheets APIs directly because Apps Script's DriveApp always requires access to the whole Drive.
-- **Join codes, not keys, on the wall.** A class QR code or link holds a join code that the script issues and that expires (1 day to 1 term, or never until cancelled). Joining swaps it for the sending key. `cancelClassCodes()` stops every class code; `resetCode()` replaces the key and cancels every join code.
-- **Write-only.** The web app accepts submissions; nothing can be read back through it.
-- **File checks.** Pictures and PDFs must really be JPEG, PNG or PDF (checked by their first bytes), 5 MB at most. Anything else is refused and noted in the sheet.
-- **Rate limits.** At most 60 sends a minute and 1,500 a day.
-- **No formulas at all.** The sheet holds no formulas: students' text is stored as text (an answer like `-5` or `=HYPERLINK(…)` shows exactly as typed but never runs) and page links are plain links. The CSV students save marks such cells as text too.
-- **Not covered:** student identity (no logins, so anyone with a current code or a connected iPad can send in any name), and the content of what students send.
+In brief:
+
+- **No server of ours.** Work goes from the iPad straight to the teacher's own Classroom Inbox, an Apps Script in their Google account, which files it in their Google Drive.
+- **Two keys.** The teacher key runs the inbox; the sending key a device gets by joining can only send. Nothing can be read back through the inbox.
+- **Class codes, not keys, on the wall.** A class QR code or link holds a join code that can expire and can be limited to a number of iPads, and can be cancelled.
+- **Limits** the teacher sets: sends per day, sends per iPad per day (using a random ID this browser makes, `deviceId` in `pagepal.settings`), joins per day.
+- **File checks and no formulas** in the teacher's spreadsheets.
+- **Content Security Policy** on `index.html` and `teacher.html`: only PagePal's own scripts run (WebAssembly is allowed for the on-device text reader; inline styles for Word documents); connections are allowed to `https:` addresses so worksheets can be opened from any link. The start-up check is in `js/boot.js`, not inline.
+- **Shared iPads:** Settings › Clear old worksheets deletes saved worksheets, naming any not yet sent first.
+- **Not covered:** student identity (no logins, so a connected iPad can send in any name), and the content of what students send.
 
 **For whoever looks after this repo:** anyone who can change the code here can change where every iPad sends work. Turn on two-factor sign-in for the GitHub account, and only give write access to people you trust.
 
