@@ -397,12 +397,13 @@ async function renderRecent() {
         <span class="recent-date">${w.student ? escapeHtml(w.student) + ' · ' : ''}${w.pageCount} page${w.pageCount === 1 ? '' : 's'} · ${when}</span>
         ${sentBadge(w)}
       </button>
-      <button class="recent-delete" type="button" aria-label="Remove ${escapeHtml(w.title)}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      <button class="recent-delete" type="button" aria-label="Delete ${escapeHtml(w.title)}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
       </button>`;
     li.querySelector('.recent-open').addEventListener('click', () => openRecord(w));
     li.querySelector('.recent-delete').addEventListener('click', async () => {
-      if (!confirm(`Remove “${w.title}” from this iPad?`)) return;
+      const unsent = !w.sentAt || w.editedSinceSent;
+      if (!confirm(`Delete “${w.title}” from this iPad?${unsent ? '\n\nIt hasn’t been sent to your teacher yet.' : ''}`)) return;
       await worksheets.remove(w.id);
       renderRecent();
     });
@@ -410,6 +411,43 @@ async function renderRecent() {
   }
   $('#recent-empty').hidden = items.length > 0;
 }
+
+// ── Clear old worksheets (Settings) ───────────────────
+// Deletes saved worksheets from this iPad. Anything not yet sent (or changed
+// since it was sent) is named first, so nothing is lost by accident.
+const isUnsent = w => !w.sentAt || !!w.editedSinceSent;
+
+$('#btn-clear-worksheets').addEventListener('click', async () => {
+  let all = [];
+  try { all = await worksheets.all(); } catch { /* IndexedDB unavailable */ }
+  if (!all.length) { toast('There are no worksheets on this iPad.', 3000); return; }
+  const unsent = all.filter(isUnsent);
+  const dlg = $('#clear-dialog');
+  const n = all.length;
+  $('#clear-text').textContent = unsent.length
+    ? `${unsent.length === n ? (n === 1 ? 'This worksheet hasn’t' : `None of these ${n} worksheets have`) : `${unsent.length} of the ${n} worksheets haven’t`} been sent to a teacher yet:`
+    : `Delete all ${n} worksheet${n === 1 ? '' : 's'} from this iPad? They’ve all been sent.`;
+  const list = $('#clear-unsent');
+  list.innerHTML = '';
+  unsent.slice(0, 30).forEach(w => {
+    const li = document.createElement('li');
+    li.textContent = w.title + (w.student ? ` (${w.student})` : '') + (w.sentAt ? ' — changed since it was sent' : '');
+    list.append(li);
+  });
+  if (unsent.length > 30) { const li = document.createElement('li'); li.textContent = `…and ${unsent.length - 30} more`; list.append(li); }
+  list.hidden = !unsent.length;
+  $('#clear-keep').hidden = !unsent.length || unsent.length === n;
+  $('#clear-all').textContent = unsent.length ? 'Delete all, including unsent' : 'Delete all';
+  dlg.returnValue = '';
+  dlg.showModal();
+  const choice = await new Promise(resolve => dlg.addEventListener('close', () => resolve(dlg.returnValue), { once: true }));
+  if (choice !== 'all' && choice !== 'keep') return;
+  const doomed = choice === 'all' ? all : all.filter(w => !isUnsent(w));
+  for (const w of doomed) { try { await worksheets.remove(w.id); } catch { /* keep going */ } }
+  renderRecent();
+  toast(`Deleted ${doomed.length} worksheet${doomed.length === 1 ? '' : 's'}.` +
+    (choice === 'keep' ? ` Kept ${unsent.length} not yet sent.` : ''), 4000);
+});
 
 // ── Worksheet viewer and its Send dialog ──────────────
 const sendDialog = $('#send-dialog');

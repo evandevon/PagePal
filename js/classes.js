@@ -45,3 +45,22 @@ export function removingClass(settings, key) {
 export function findClass(settings, key) {
   return classesIn(settings).find(c => classKey(c) === key) || null;
 }
+
+// ── This device's random ID ────────────────────────────
+// The inbox counts sends per iPad per day with it (a fair-use limit). It's a
+// random string, made once per browser and shared by the tools on this site;
+// it says nothing about the student, and the inbox keeps it only as today's
+// count. Clearing website data makes a new one.
+const SETTINGS_KEY = 'pagepal.settings';
+
+/** This browser's random ID, made on first use. */
+export function deviceId(storage = globalThis.localStorage) {
+  let s = {};
+  try { s = JSON.parse(storage.getItem(SETTINGS_KEY)) || {}; } catch { s = {}; }
+  if (typeof s.deviceId === 'string' && /^[\w-]{8,64}$/.test(s.deviceId)) return s.deviceId;
+  const id = 'ipad-' + (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID()
+    : Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('-'));
+  s.deviceId = id;
+  try { storage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch { /* storage blocked: a new ID each time */ }
+  return id;
+}

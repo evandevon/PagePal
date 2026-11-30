@@ -2,6 +2,8 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https: blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; manifest-src 'self'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PagePal for teachers: QR codes</title>
   <meta name="theme-color" content="#1D9E75">
@@ -9,22 +11,7 @@
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="teacher.css">
   <script type="module" src="js/teacher.js"></script>
-  <script>
-    // If PagePal's code can't start (opened as a file, an old cached copy,
-    // or a blocked download), say so instead of showing dead buttons.
-    window.addEventListener('load', function () {
-      setTimeout(function () {
-        if (window.__pagepalReady) return;
-        var b = document.createElement('div');
-        b.className = 'start-error';
-        b.setAttribute('role', 'alert');
-        b.textContent = location.protocol === 'file:'
-          ? 'PagePal can’t run from a file on this computer. Open it from its web address instead: https://evandevon.github.io/PagePal/'
-          : 'PagePal didn’t start properly, so the buttons won’t work. Reload the page (Ctrl + Shift + R, or ⌘ + Shift + R). If that doesn’t fix it, try Chrome, Edge or Safari.';
-        document.body.insertBefore(b, document.body.firstChild);
-      }, 3000);
-    });
-  </script>
+  <script src="js/boot.js"></script>
 </head>
 <body class="mode-regular teacher-page">
   <header class="appbar">

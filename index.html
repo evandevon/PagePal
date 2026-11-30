@@ -2,6 +2,8 @@
 <html lang="en-AU">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https: blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; manifest-src 'self'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PagePal</title>
   <meta name="description" content="Hear any worksheet read aloud, answer by typing or talking, and send it to your teacher.">
@@ -15,22 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="app.css">
   <script type="module" src="js/app.js"></script>
-  <script>
-    // If PagePal's code can't start (opened as a file, an old cached copy,
-    // or a blocked download), say so instead of showing dead buttons.
-    window.addEventListener('load', function () {
-      setTimeout(function () {
-        if (window.__pagepalReady) return;
-        var b = document.createElement('div');
-        b.className = 'start-error';
-        b.setAttribute('role', 'alert');
-        b.textContent = location.protocol === 'file:'
-          ? 'PagePal can’t run from a file on this computer. Open it from its web address instead: https://evandevon.github.io/PagePal/'
-          : 'PagePal didn’t start properly, so the buttons won’t work. Reload the page (Ctrl + Shift + R, or ⌘ + Shift + R). If that doesn’t fix it, try Chrome, Edge or Safari.';
-        document.body.insertBefore(b, document.body.firstChild);
-      }, 3000);
-    });
-  </script>
+  <script src="js/boot.js"></script>
 </head>
 <body class="mode-dyslexia">
   <header class="appbar">
@@ -46,7 +33,7 @@
 
   <main id="home">
     <section class="card name-card">
-      <label for="student-name" class="name-label">My name</label>
+      <label for="student-name" class="name-label">My first name and initial</label>
       <input id="student-name" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="First name and initial, e.g. Mia S">
     </section>
 
@@ -275,7 +262,7 @@
         </button>
       </div>
       <div class="send-names">
-        <label class="send-name"><span>Your name</span>
+        <label class="send-name"><span>First name and initial</span>
           <input id="sd-student" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60" placeholder="e.g. Mia S"></label>
         <label class="send-name"><span>Worksheet name</span>
           <input id="sd-worksheet" type="text" autocomplete="off" maxlength="100" placeholder="e.g. Fractions page 12"></label>
@@ -290,6 +277,19 @@
         <button id="sd-share" class="tool-btn primary" type="button">Email or share</button>
         <button id="sd-email" class="tool-btn" type="button">Email summary</button>
         <button id="sd-save" class="tool-btn" type="button">Save to Files</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="clear-dialog" aria-labelledby="h-clear">
+    <form method="dialog" class="settings-form">
+      <h2 id="h-clear">Clear old worksheets?</h2>
+      <p id="clear-text" class="note"></p>
+      <ul id="clear-unsent" class="clear-unsent" hidden></ul>
+      <div class="send-tools stack">
+        <button id="clear-keep" class="tool-btn primary" value="keep" hidden>Keep unsent, delete the rest</button>
+        <button id="clear-all" class="tool-btn danger" value="all">Delete all</button>
+        <button class="tool-btn" value="cancel">Cancel</button>
       </div>
     </form>
   </dialog>
@@ -331,6 +331,13 @@
         <button id="btn-teacher-link" class="tool-btn" type="button">Add</button>
       </div>
 
+
+      <label id="lbl-clear">Worksheets on this iPad</label>
+      <div class="teacher-row">
+        <button id="btn-clear-worksheets" class="tool-btn" type="button" aria-describedby="lbl-clear">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="trash-icon"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+          Clear old worksheets</button>
+      </div>
 
       <p class="note"><a href="teacher.html" target="_blank" rel="noopener">For teachers: worksheet QR codes</a> · <a href="https://evandevon.github.io/classroom_inbox/" target="_blank" rel="noopener">Class QR codes and the inbox</a></p>
 

@@ -39,3 +39,18 @@ test('removing a class; the last used moves to another, or none', () => {
 test('broken entries are ignored', () => {
   assert.deepEqual(classesIn({ classes: [A, null, { name: 'x' }, 'junk'], teacher: null }), [A]);
 });
+
+import { deviceId } from '../js/classes.js';
+
+test('the iPad ID: random, made once, kept with the other settings', () => {
+  const mem = new Map([['pagepal.settings', JSON.stringify({ studentName: 'Mia S' })]]);
+  const storage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  const id = deviceId(storage);
+  assert.match(id, /^ipad-[\w-]{8,}$/);
+  assert.equal(deviceId(storage), id, 'same ID next time');
+  const s = JSON.parse(mem.get('pagepal.settings'));
+  assert.equal(s.studentName, 'Mia S', 'other settings kept');
+  assert.equal(s.deviceId, id);
+  const other = new Map();
+  assert.notEqual(deviceId({ getItem: k => other.get(k) ?? null, setItem: (k, v) => other.set(k, v) }), id, 'another iPad gets another ID');
+});

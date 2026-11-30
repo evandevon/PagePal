@@ -5,6 +5,7 @@
 
 import { toast } from './ui.js';
 import { getSetting } from './settings.js';
+import { deviceId } from './classes.js';
 import { toCSV, toText } from './session-log.js';
 import { shareFiles, openEmailDraft, saveFiles, reportBaseName } from './export.js';
 import { blobToCanvas, canvasToBlob } from './image-tools.js';
@@ -133,7 +134,7 @@ export function joinInbox(url, join) {
 }
 
 export const INBOX_ERRORS = {
-  'wrong-code': 'Your teacher’s class QR code has changed. Scan the new one (Settings › Scan class QR code).',
+  'wrong-code': 'Your teacher’s class QR code has changed. Add the new one (Settings › Add a class).',
   'expired-join': 'That class QR code has expired. Ask your teacher for a new one.',
   busy: 'Your teacher’s inbox is very busy right now. Wait a minute and try again.',
   'too-big': 'This work is too big to send. Try sending fewer pages.',
@@ -142,6 +143,8 @@ export const INBOX_ERRORS = {
   'bad-request': 'Your teacher’s inbox didn’t understand the message. Tell your teacher.',
   server: 'Your teacher’s inbox had a problem. Tell your teacher.',
   paused: 'Your teacher’s inbox is turned off right now. Tell your teacher.',
+  'code-full': 'That class QR code has been used by as many iPads as it allows. Ask your teacher for a new one.',
+  limit: 'Your teacher’s inbox has reached today’s limit. Try again tomorrow, or tell your teacher.',
 };
 
 /** Send to one class's inbox (the one the student picked). */
@@ -158,6 +161,7 @@ export async function sendToTeacher(work, teacher = getSetting('teacher')) {
     stats: work.session.stats(work.answer),
     answer: work.answer,
     pdf,
+    device: deviceId(), // for the inbox's 'sends per iPad per day' limit
   });
   if (result.ok) {
     toast(result.warnings && result.warnings.length

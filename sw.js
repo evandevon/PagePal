@@ -9,7 +9,7 @@
 // Bump CACHE_VERSION (and APP_VERSION in js/config.js) with each release so
 // old copies are cleared.
 
-const CACHE_VERSION = 'pagepal-v0.13.0';
+const CACHE_VERSION = 'pagepal-v0.14.0';
 
 const APP_SHELL = [
   './',
@@ -22,6 +22,7 @@ const APP_SHELL = [
   'icons/favicon-32.png',
   'icons/apple-touch-icon.png',
   'js/app.js',
+  'js/boot.js',
   'js/config.js',
   'js/ui.js',
   'js/settings.js',

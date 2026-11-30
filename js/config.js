@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.13.0'; // several classes per iPad: pick the class when sending
+export const APP_VERSION = '0.14.0'; // Clear old worksheets, trash icon, first name and initial, iPad ID for fair-use limits, Content Security Policy
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';

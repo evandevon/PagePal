@@ -258,3 +258,5 @@ export async function recentWithThumbs() {
 }
 export const remove = id => store.remove('worksheets', id);
 export const recent = () => store.recentWorksheets(20);
+/** Every worksheet on this device, newest first. */
+export const all = () => store.recentWorksheets(Infinity);

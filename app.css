@@ -933,3 +933,9 @@ body.mode-highcontrast .tw.speaking { background: rgba(255, 230, 0, 0.55); box-s
 .class-list .class-last { font-weight: 400; font-size: .85em; opacity: .75; }
 .send-class { margin: 4px 0 10px; }
 .send-class select { width: 100%; }
+
+/* Clear old worksheets */
+.trash-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
+.clear-unsent { margin: 4px 0 12px; padding-left: 20px; max-height: 40vh; overflow: auto; }
+.clear-unsent li { margin: 2px 0; overflow-wrap: anywhere; }
+.tool-btn.danger { color: #b42318; border-color: #b42318; }
