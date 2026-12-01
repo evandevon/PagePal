@@ -828,7 +828,7 @@ if (keyboardTalk) {
       if (!annot || !wsSession) return;
       if (!annot.insertText(text)) {
         const spot = visibleSpot();
-        annot.addText(spot.page, spot.x, spot.y, text);
+        annot.addText(spot.page, spot.x, spot.y, text, { said: true });
         toast('Your words went into a new box. Drag it to where the answer goes.', 4000);
       }
       wsSession.logPhrase(text, 'dictated');

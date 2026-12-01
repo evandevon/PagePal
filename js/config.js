@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.15.2'; // Talk reads back what it heard
+export const APP_VERSION = '0.15.3'; // Typed / said icons beside each answer
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';

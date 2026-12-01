@@ -9,7 +9,7 @@
 // Bump CACHE_VERSION (and APP_VERSION in js/config.js) with each release so
 // old copies are cleared.
 
-const CACHE_VERSION = 'pagepal-v0.15.2';
+const CACHE_VERSION = 'pagepal-v0.15.3';
 
 const APP_SHELL = [
   './',

@@ -7,7 +7,11 @@
 //     x, y,      top-left corner, as a fraction of page width / height
 //     w,         text box width, fraction of page width
 //     size,      font (or stamp) size, fraction of page width
-//     color, text }
+//     color, text,
+//     typed, said }  text only: true once any of it was typed (keyboard or
+//                    paste) / said (PagePal's Talk). Shown as a small
+//                    keyboard or microphone beside the box, and on the
+//                    pictures that are saved and sent.
 // Saved on the worksheet record (record.annotations) a moment after each change.
 
 export const COLORS = ['#1F3A93', '#111111', '#C0392B', '#1E8449']; // navy, black, red, green
@@ -110,6 +114,7 @@ export function drawItems(ctx, items, pageIndex, width, height, fontFamily) {
       wrapLines(ctx, it.text, it.w * width - pad * 2).forEach((line, n) => {
         ctx.fillText(line, x + pad, y + pad + n * lineH + (lineH - px) / 2);
       });
+      drawSourceIcons(ctx, it, x + it.w * width, y, px * 0.75);
     } else {
       const s = it.size * width * 1.6;
       ctx.lineWidth = s * 0.1;
@@ -123,6 +128,53 @@ export function drawItems(ctx, items, pageIndex, width, height, fontFamily) {
     }
     ctx.restore();
   }
+}
+
+/** The source of a text answer: [] (unknown, e.g. made before this was recorded), ['typed'], ['said'] or both. */
+export function sourcesOf(it) {
+  return it && it.type === 'text' ? [it.typed && 'typed', it.said && 'said'].filter(Boolean) : [];
+}
+const SOURCE_LABEL = { typed: 'typed', said: 'said aloud (Talk)' };
+const SOURCE_SVG = {
+  typed: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/></svg>',
+  said: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',
+};
+
+/**
+ * Small keyboard / microphone icons above a text answer's top-right corner,
+ * on the pictures of the page (same meaning as on screen).
+ */
+function drawSourceIcons(ctx, it, right, top, size) {
+  const kinds = sourcesOf(it);
+  if (!kinds.length) return;
+  const s = Math.max(10, size);
+  const u = v => v / 24 * s;
+  let x = right - s * kinds.length - s * 0.2 * (kinds.length - 1);
+  const y = Math.max(0, top - s * 0.95);
+  ctx.save();
+  ctx.strokeStyle = '#6b7280';
+  ctx.lineWidth = Math.max(1, s * 0.08);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const k of kinds) {
+    ctx.beginPath();
+    if (k === 'typed') {
+      ctx.rect(x + u(2.5), y + u(6), u(19), u(12));
+      [6, 9.5, 13, 16.5].forEach(c => { ctx.moveTo(x + u(c), y + u(10)); ctx.lineTo(x + u(c + 1), y + u(10)); });
+      ctx.moveTo(x + u(7), y + u(14)); ctx.lineTo(x + u(17), y + u(14));
+    } else {
+      ctx.moveTo(x + u(15), y + u(6));
+      ctx.arc(x + u(12), y + u(6), u(3), 0, Math.PI, true);
+      ctx.lineTo(x + u(9), y + u(11));
+      ctx.arc(x + u(12), y + u(11), u(3), Math.PI, 0, true);
+      ctx.closePath();
+      ctx.moveTo(x + u(5.5), y + u(11.5));
+      ctx.arc(x + u(12), y + u(11.5), u(6.5), Math.PI, 0, true);
+      ctx.moveTo(x + u(12), y + u(18)); ctx.lineTo(x + u(12), y + u(21));
+    }
+    ctx.stroke();
+    x += s * 1.2;
+  }
+  ctx.restore();
 }
 
 /**
@@ -321,11 +373,11 @@ export class Annotator {
   }
 
   /** Add a text box or stamp centred on a tapped point (fractions of the page). */
-  placeAt(tool, pageIndex, fx, fy, { text = '', focus = true } = {}) {
+  placeAt(tool, pageIndex, fx, fy, { text = '', focus = true, said = false } = {}) {
     const r = this.layers[pageIndex].getBoundingClientRect();
     if (tool === 'text') {
       const lineH = (this.sizeFor('text') * 1.35 * r.width) / r.height;
-      return this.addText(pageIndex, fx, fy - lineH * 0.6, text, { focus });
+      return this.addText(pageIndex, fx, fy - lineH * 0.6, text, { focus, said });
     }
     const s = this.sizeFor('stamp') * 1.6;
     return this.addStamp(pageIndex, tool, fx - s / 2, fy - (s * r.width / r.height) / 2);
@@ -450,7 +502,7 @@ export class Annotator {
     return svg;
   }
 
-  addText(page, x, y, text = '', { focus = true } = {}) {
+  addText(page, x, y, text = '', { focus = true, said = false } = {}) {
     this._dropEmptySelected();
     this._remember();
     const w = Math.min(DEFAULT_WIDTH, 0.98 - x);
@@ -459,6 +511,7 @@ export class Annotator {
       x: clamp(x, 0, 0.9), y: clamp(y, 0, 0.97), w: Math.max(0.12, w),
       size: this.sizeFor('text'), color: this.color, text,
     };
+    if (said && text) it.said = true;
     this.items.push(it);
     this._render(it);
     this.select(it.id);
@@ -516,10 +569,14 @@ export class Annotator {
       ta.value = it.text || '';
       ta.addEventListener('focus', () => this.select(it.id));
       ta.addEventListener('beforeinput', e => this._logTyping(ta, e));
-      ta.addEventListener('input', () => {
+      ta.addEventListener('input', e => {
         if (!this._typingSnapshot) this._typingSnapshot = this._snapshot();
         const item = this.items.find(i => i.id === it.id);
-        if (item) item.text = ta.value;
+        if (item) {
+          item.text = ta.value;
+          // Anything added from the keyboard (or pasted) counts as typed; deleting doesn't.
+          if (!item.typed && /^insert/.test(e.inputType || 'insertText') && ta.value.trim()) { item.typed = true; this._showSource(item); }
+        }
         this._autoHeight(ta);
         clearTimeout(this._typingTimer);
         this._typingTimer = setTimeout(() => this._commitTyping(), 1200);
@@ -536,7 +593,9 @@ export class Annotator {
       sizer.setAttribute('aria-hidden', 'true');
       this._makeWidthHandle(sizer, it.id);
 
-      el.append(grip, ta, sizer);
+      const source = document.createElement('span');
+      source.className = 'annot-source';
+      el.append(grip, ta, sizer, source);
     } else {
       el.innerHTML = STAMP_SVG[it.type];
       el.tabIndex = 0;
@@ -547,7 +606,24 @@ export class Annotator {
     }
     this.layers[it.page].appendChild(el);
     this._applyStyle(it);
-    if (it.type === 'text') requestAnimationFrame(() => this._autoHeight(el.querySelector('textarea')));
+    if (it.type === 'text') {
+      this._showSource(it);
+      requestAnimationFrame(() => this._autoHeight(el.querySelector('textarea')));
+    }
+  }
+
+  /** The keyboard / microphone icons beside a text answer. */
+  _showSource(it) {
+    const el = this._el(it.id);
+    const box = el && el.querySelector('.annot-source');
+    if (!box) return;
+    const kinds = sourcesOf(it);
+    box.hidden = !kinds.length;
+    box.innerHTML = kinds.map(k => SOURCE_SVG[k]).join('');
+    const words = kinds.map(k => SOURCE_LABEL[k]).join(' and ');
+    box.title = words.charAt(0).toUpperCase() + words.slice(1);
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', box.title || 'Typed or said');
   }
 
   _applyStyle(it) {
@@ -675,6 +751,8 @@ export class Annotator {
     this.lastCaret = { id: it.id, start: pos, end: pos };
     ta.dataset.logged = String(ta.value.length); // dictated words are logged separately
     it.text = ta.value;
+    it.said = true;
+    this._showSource(it);
     this._autoHeight(ta);
     this._changed();
     return true;
