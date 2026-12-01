@@ -377,12 +377,14 @@ svg .icon-fill { fill: currentColor; }  /* solid parts of line icons (the marker
 /* Typed or said: small icons just above the box's top-right corner. */
 .annot-source {
   position: absolute; right: 2px; bottom: 100%; display: flex; gap: 3px;
-  color: #6b7280; pointer-events: none; line-height: 0;
+  pointer-events: none; line-height: 0;
 }
 .annot-source[hidden] { display: none; }
-.annot-source svg { width: calc(var(--pw, 800px) * 0.02); height: calc(var(--pw, 800px) * 0.02); min-width: 12px; min-height: 12px;
-  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-body.mode-highcontrast .annot-source, body.mode-darkblue .annot-source { color: #cbd5e1; }
+/* White with a black outline and a soft shadow: visible on any page or colour mode. */
+.annot-source svg { width: calc(var(--pw, 800px) * 0.022); height: calc(var(--pw, 800px) * 0.022); min-width: 14px; min-height: 14px;
+  fill: none; stroke: #111; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  paint-order: stroke; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 1px #fff); }
+.annot-source svg .solid { fill: #fff; }
 .annot-input {
   display: block; width: 100%;
   margin: 0; padding: 0.25em;

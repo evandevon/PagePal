@@ -111,10 +111,13 @@ export function drawItems(ctx, items, pageIndex, width, height, fontFamily) {
       ctx.textBaseline = 'top';
       const pad = px * 0.25;
       const lineH = px * 1.35;
-      wrapLines(ctx, it.text, it.w * width - pad * 2).forEach((line, n) => {
+      const lines = wrapLines(ctx, it.text, it.w * width - pad * 2);
+      lines.forEach((line, n) => {
         ctx.fillText(line, x + pad, y + pad + n * lineH + (lineH - px) / 2);
       });
-      drawSourceIcons(ctx, it, x + it.w * width, y, px * 0.75);
+      // The box is only as wide as its writing (as on screen).
+      const used = Math.max(0, ...lines.map(l => ctx.measureText(l).width));
+      drawSourceIcons(ctx, it, x + Math.min(it.w * width, used + pad * 2), y, px * 0.75);
     } else {
       const s = it.size * width * 1.6;
       ctx.lineWidth = s * 0.1;
@@ -136,8 +139,8 @@ export function sourcesOf(it) {
 }
 const SOURCE_LABEL = { typed: 'typed', said: 'said aloud (Talk)' };
 const SOURCE_SVG = {
-  typed: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/></svg>',
-  said: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',
+  typed: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="solid" x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/></svg>',
+  said: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect class="solid" x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>',
 };
 
 /**
@@ -152,25 +155,35 @@ function drawSourceIcons(ctx, it, right, top, size) {
   let x = right - s * kinds.length - s * 0.2 * (kinds.length - 1);
   const y = Math.max(0, top - s * 0.95);
   ctx.save();
-  ctx.strokeStyle = '#6b7280';
-  ctx.lineWidth = Math.max(1, s * 0.08);
+  // White with a black outline and a soft shadow: visible on any page.
+  ctx.strokeStyle = '#111';
+  ctx.fillStyle = '#fff';
+  ctx.lineWidth = Math.max(1, s * 0.09);
   ctx.lineCap = ctx.lineJoin = 'round';
+  const shadow = on => { ctx.shadowColor = on ? 'rgba(0,0,0,0.45)' : 'transparent'; ctx.shadowBlur = on ? s * 0.15 : 0; ctx.shadowOffsetY = on ? s * 0.05 : 0; };
   for (const k of kinds) {
+    // The solid body (filled white, shadowed), then the details on top.
     ctx.beginPath();
-    if (k === 'typed') {
-      ctx.rect(x + u(2.5), y + u(6), u(19), u(12));
-      [6, 9.5, 13, 16.5].forEach(c => { ctx.moveTo(x + u(c), y + u(10)); ctx.lineTo(x + u(c + 1), y + u(10)); });
-      ctx.moveTo(x + u(7), y + u(14)); ctx.lineTo(x + u(17), y + u(14));
-    } else {
+    if (k === 'typed') ctx.rect(x + u(2.5), y + u(6), u(19), u(12));
+    else {
       ctx.moveTo(x + u(15), y + u(6));
       ctx.arc(x + u(12), y + u(6), u(3), 0, Math.PI, true);
       ctx.lineTo(x + u(9), y + u(11));
       ctx.arc(x + u(12), y + u(11), u(3), Math.PI, 0, true);
       ctx.closePath();
+    }
+    shadow(true); ctx.fill(); shadow(false); ctx.stroke();
+    ctx.beginPath();
+    if (k === 'typed') {
+      [6, 9.5, 13, 16.5].forEach(c => { ctx.moveTo(x + u(c), y + u(10)); ctx.lineTo(x + u(c + 1), y + u(10)); });
+      ctx.moveTo(x + u(7), y + u(14)); ctx.lineTo(x + u(17), y + u(14));
+    } else {
       ctx.moveTo(x + u(5.5), y + u(11.5));
       ctx.arc(x + u(12), y + u(11.5), u(6.5), Math.PI, 0, true);
       ctx.moveTo(x + u(12), y + u(18)); ctx.lineTo(x + u(12), y + u(21));
     }
+    // A white halo under the open lines, so they show on dark pages too.
+    ctx.save(); ctx.strokeStyle = '#fff'; ctx.lineWidth *= 2.6; shadow(true); ctx.stroke(); ctx.restore();
     ctx.stroke();
     x += s * 1.2;
   }
@@ -646,8 +659,27 @@ export class Annotator {
     }
   }
 
+  /**
+   * Fit a text box to its writing: as wide as its longest line (up to the
+   * box's width, it.w, where it wraps), and as tall as its lines.
+   */
   _autoHeight(ta) {
     if (!ta) return;
+    const el = ta.parentElement;
+    const it = el && this.items.find(i => i.id === el.dataset.id);
+    const layer = ta.closest('.annot-layer');
+    if (it && layer && layer.clientWidth) {
+      const pageW = layer.clientWidth;
+      const cs = getComputedStyle(ta);
+      const fontPx = parseFloat(cs.fontSize) || 16;
+      const ctx = (Annotator._measure || (Annotator._measure = document.createElement('canvas').getContext('2d')));
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const longest = Math.max(0, ...(ta.value || '').split('\n').map(l => ctx.measureText(l).width));
+      const pad = fontPx * 0.5 + fontPx * 0.6; // padding both sides, and room for the cursor
+      const min = fontPx * (ta.value.trim() ? 2 : 5); // an empty box stays big enough to tap
+      const want = Math.min(it.w * pageW, Math.max(min, longest + pad));
+      el.style.width = (want / pageW * 100) + '%';
+    }
     ta.style.height = 'auto';
     ta.style.height = ta.scrollHeight + 'px';
   }

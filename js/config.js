@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.15.3'; // Typed / said icons beside each answer
+export const APP_VERSION = '0.15.4'; // Answer boxes fit their writing; white outlined typed/said icons
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';
