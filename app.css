@@ -378,6 +378,8 @@ svg .icon-fill { fill: currentColor; }  /* solid parts of line icons (the marker
 .size-a0 { font-size: 13px; }
 .size-a1 { font-size: 18px; }
 .size-a2 { font-size: 24px; }
+.step-btn .glyph { font-size: 24px; font-weight: 700; line-height: 1; }
+.step-btn { min-width: 40px; }
 .size-btn.active { background: var(--brand-soft, #e3efe9); color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
 .swatch { width: 24px; height: 24px; border-radius: 50%; background: var(--swatch, #1F3A93); border: 2px solid var(--card); box-shadow: 0 0 0 1.5px var(--line); }
 .viewer-mic-preview { flex: 1 1 140px; min-width: 0; color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -546,7 +548,12 @@ body.mode-highcontrast .annot-text .annot-input, body.mode-darkblue .annot-text 
   .viewer-tools .tool { min-width: 44px; min-height: 44px; padding: 2px; }
   .viewer-tools .tool span:not(.glyph):not(.swatch) { display: none; }
   .add-btn { padding: 6px 12px; min-height: 44px; }
-  .viewer[data-selected] .when-idle-compact { display: none; }
+  .viewer[data-selected] .when-idle-compact, .viewer[data-selected] .font-pick { display: none; }
+  .viewer-tools { overflow-x: auto; }
+  .viewer-tools .step-btn { min-width: 34px; }
+  .viewer-tools .size-btn:not(.step-btn) { min-width: 38px; }
+  .font-pick { flex: none; padding-left: 6px; }
+  .font-pick select { min-width: 112px; }
   .viewer-mic-preview {
     position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 25;
     background: var(--card); padding: 8px 14px; border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);

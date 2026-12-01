@@ -759,6 +759,8 @@ function updateTools() {
     b.classList.toggle('active', i === level);
     b.setAttribute('aria-pressed', i === level ? 'true' : 'false');
   });
+  $('#tool-smaller').disabled = !(sel && annot.canResize(-1));
+  $('#tool-bigger').disabled = !(sel && annot.canResize(1));
   $('#tool-undo').disabled = !(annot && annot.canUndo());
   $('#tool-redo').disabled = !(annot && annot.canRedo());
   $('#tool-hear').disabled = !annot;
@@ -774,6 +776,8 @@ $('#tool-color').addEventListener('click', () => {
   if (currentAnnotator()) currentAnnotator().setColor(COLORS[colorIndex]);
 });
 [0, 1, 2].forEach(i => $('#tool-size-' + i).addEventListener('click', () => currentAnnotator() && currentAnnotator().setLevel(i)));
+$('#tool-smaller').addEventListener('click', () => { if (currentAnnotator()) { currentAnnotator().resize(-1); updateTools(); } });
+$('#tool-bigger').addEventListener('click', () => { if (currentAnnotator()) { currentAnnotator().resize(1); updateTools(); } });
 $('#tool-delete').addEventListener('click', () => currentAnnotator() && currentAnnotator().deleteSelected());
 $('#tool-done').addEventListener('click', () => {
   const annot = currentAnnotator();

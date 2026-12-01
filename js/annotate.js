@@ -17,14 +17,18 @@
 export const COLORS = ['#1F3A93', '#111111', '#C0392B', '#1E8449']; // navy, black, red, green
 export const COLOR_NAMES = ['Blue', 'Black', 'Red', 'Green'];
 const DEFAULT_SIZE = 0.024;      // about 14 pt on an A4 page (the middle text size)
-// Three sizes for each kind of thing: small, medium, large. The size last
-// tapped for a kind of thing becomes the size new ones start at.
+// Three sizes for each kind of thing: small, medium, large, and − / + for
+// anything in between or beyond. The size last chosen for a kind of thing
+// becomes the size new ones start at.
 export const SIZE_LEVELS = {
-  text: [0.018, 0.024, 0.034],   // about 10, 14 and 19 pt on A4
+  text: [0.024, 0.032, 0.042],   // about 14, 19 and 25 pt on A4 (a young writer's sizes)
   stamp: [0.035, 0.05, 0.07],
   ink: [0.0025, 0.004, 0.007],
 };
-export const DEFAULT_LEVELS = { text: 0, stamp: 1, ink: 1 };
+export const DEFAULT_LEVELS = { text: 1, stamp: 1, ink: 1 };
+const SIZE_STEP = 1.15;          // − / +: about one point of text at a time
+/** A remembered size: 0, 1 or 2 (small, medium, large), or a size of its own from − / + (a fraction of the page width). */
+const isOwnSize = v => typeof v === 'number' && v > 0 && v < 1;
 const DEFAULT_WIDTH = 0.42;
 export const HEAR_SIZE = 0.035;  // highlighter (Hear) width: about one line of print
 const LONG_PRESS_MS = 500;
@@ -316,15 +320,27 @@ export class Annotator {
 
   /** The size new items of a kind start at. */
   sizeFor(kind) {
-    return SIZE_LEVELS[kind][this.levels[kind]];
+    const v = this.levels[kind];
+    if (isOwnSize(v)) return v;
+    return SIZE_LEVELS[kind][SIZE_LEVELS[kind][v] ? v : DEFAULT_LEVELS[kind]];
   }
 
-  /** Which of the three sizes (0, 1, 2) an item is closest to. */
+  /** Which of the three sizes (0, 1, 2) an item is, or -1 if − / + made it a size of its own. */
   levelOf(it) {
     const sizes = SIZE_LEVELS[Annotator.kind(it)];
-    let best = 0;
-    sizes.forEach((v, i) => { if (Math.abs(Math.log(it.size / v)) < Math.abs(Math.log(it.size / sizes[best]))) best = i; });
-    return best;
+    return sizes.findIndex(v => Math.abs(Math.log(it.size / v)) < 0.04);
+  }
+
+  /** Can − / + go any further for the selected item? */
+  canResize(step) {
+    const it = this.selected;
+    if (!it) return false;
+    const [lo, hi] = this._sizeRange(it);
+    return step > 0 ? it.size < hi * 0.999 : it.size > lo * 1.001;
+  }
+
+  _sizeRange(it) {
+    return it.type === 'ink' ? [0.0015, 0.03] : [MIN_SIZE, MAX_SIZE * (it.type === 'text' ? 1 : 2)];
   }
 
   /**
@@ -344,13 +360,20 @@ export class Annotator {
     this._changed();
   }
 
-  /** Make the selected item's text (or stamp) bigger (+1) or smaller (−1). */
+  /**
+   * Make the selected item bigger (+1) or smaller (−1), a little at a time,
+   * past the three sizes if wanted. New items of its kind start at that size.
+   */
   resize(step) {
     const it = this.selected;
-    if (!it) return;
+    if (!it || !this.canResize(step)) return;
     this._remember();
-    const [lo, hi] = it.type === 'ink' ? [0.0015, 0.03] : [MIN_SIZE, MAX_SIZE * (it.type === 'text' ? 1 : 2)];
-    it.size = clamp(it.size * (step > 0 ? 1.25 : 1 / 1.25), lo, hi);
+    const [lo, hi] = this._sizeRange(it);
+    it.size = +clamp(it.size * (step > 0 ? SIZE_STEP : 1 / SIZE_STEP), lo, hi).toFixed(5);
+    const kind = Annotator.kind(it);
+    const level = this.levelOf(it);
+    this.levels[kind] = level >= 0 ? level : it.size;
+    this.cb.onSizeLevel && this.cb.onSizeLevel(kind, this.levels[kind]);
     this._applyStyle(it);
     this._changed();
   }

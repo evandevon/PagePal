@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.15.5'; // NSW Foundation fonts; font drop-down on the worksheet toolbar
+export const APP_VERSION = '0.15.6'; // Bigger answer sizes (medium by default); − and + for sizes in between and beyond
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';
