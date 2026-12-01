@@ -11,6 +11,12 @@
   font-display: swap;
 }
 
+/* NSW Foundation fonts: "Foundation Fonts for Australian Schools" (Edu NSW
+   ACT), SIL Open Font Licence (fonts/OFL-Edu-NSW-ACT.txt). */
+@font-face { font-family: 'Edu NSW ACT Foundation'; src: url('fonts/EduNSWACTFoundation.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Edu NSW ACT Hand Pre'; src: url('fonts/EduNSWACTHandPre.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Edu NSW ACT Cursive'; src: url('fonts/EduNSWACTCursive.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+
 /* ── Tokens ────────────────────────────────────────── */
 :root {
   --brand: #1D9E75;
@@ -350,6 +356,11 @@ label.check input { width: 22px; height: 22px; accent-color: var(--brand); }
   background: var(--card); border-bottom: 1px solid var(--line);
 }
 .tool-group { display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 12px; background: var(--bg); }
+/* The font drop-down. */
+.font-pick { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border-radius: 12px; background: var(--bg); color: var(--ink); }
+.font-pick svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.font-pick select { min-height: 44px; max-width: 190px; padding: 0 28px 0 8px; margin: 0; border-radius: 10px; font-size: 15px; font-weight: 600; }
+@media (max-width: 600px) { .font-pick select { max-width: 120px; font-size: 14px; } }
 .tool {
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   min-width: 48px; min-height: var(--tap); padding: 2px 6px;
@@ -960,3 +971,5 @@ body.mode-highcontrast .tw.speaking { background: rgba(255, 230, 0, 0.55); box-s
 .clear-unsent { margin: 4px 0 12px; padding-left: 20px; max-height: 40vh; overflow: auto; }
 .clear-unsent li { margin: 2px 0; overflow-wrap: anywhere; }
 .tool-btn.danger { color: #b42318; border-color: #b42318; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -9,7 +9,7 @@
 // Bump CACHE_VERSION (and APP_VERSION in js/config.js) with each release so
 // old copies are cleared.
 
-const CACHE_VERSION = 'pagepal-v0.15.4';
+const CACHE_VERSION = 'pagepal-v0.15.5';
 
 const APP_SHELL = [
   './',
@@ -17,6 +17,9 @@ const APP_SHELL = [
   'app.css',
   'manifest.webmanifest',
   'fonts/OpenDyslexic-Regular.otf',
+  'fonts/EduNSWACTFoundation.woff2',
+  'fonts/EduNSWACTHandPre.woff2',
+  'fonts/EduNSWACTCursive.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/favicon-32.png',

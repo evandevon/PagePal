@@ -4,7 +4,7 @@ import { APP_VERSION } from './config.js';
 import { $, toast, hideToast, escapeHtml, showBusy, setBusyText, pickFile } from './ui.js';
 import { getSettings, getSetting, setSetting, setSettings, onSettingChange } from './settings.js';
 import { classKey, membershipKey, classesIn, membershipsIn, addingMembership, removingMembership, findClass, refreshMemberships, describeMembership } from './classes.js';
-import { DISPLAY_MODES, applyDisplayMode } from './display-modes.js';
+import { DISPLAY_MODES, applyDisplayMode, FONTS, fontKey, applyFont } from './display-modes.js';
 import * as tts from './tts.js';
 import { Dictation, dictationStatus } from './dictation.js';
 import { SessionLog, fmtDuration } from './session-log.js';
@@ -26,6 +26,7 @@ const settings = getSettings();
 
 // ── Display mode, voice and speed ──────────────────────
 applyDisplayMode(settings.displayMode);
+applyFont(fontKey(settings.readFont, settings.displayMode));
 tts.setVoice(settings.voiceName);
 tts.setRate(settings.speechRate);
 
@@ -972,6 +973,18 @@ showModeDesc();
 modeSel.addEventListener('change', () => {
   setSetting('displayMode', applyDisplayMode(modeSel.value));
   showModeDesc();
+  // Never chose a font? Keep the one this colour mode comes with.
+  if (!getSetting('readFont')) $('#tool-font').value = applyFont(fontKey('', modeSel.value));
+});
+
+// The font drop-down, at the top of the worksheet.
+const fontSel = $('#tool-font');
+fontSel.innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${escapeHtml(f.label)}</option>`).join('');
+fontSel.value = fontKey(settings.readFont, settings.displayMode);
+fontSel.addEventListener('change', () => {
+  setSetting('readFont', applyFont(fontSel.value));
+  const annot = currentAnnotator();
+  if (annot) document.fonts.ready.then(() => annot.relayout()); // boxes re-fit the new letters
 });
 
 tts.onVoicesChanged(voices => {

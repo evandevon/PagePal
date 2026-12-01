@@ -268,6 +268,7 @@ export async function pageImages() {
   const rec = current.record;
   const items = current.annot ? current.annot.items : (rec.annotations || []);
   const font = answerFont();
+  try { await document.fonts.load(`32px ${font}`); } catch { /* draw with what's there */ }
   try { await document.fonts.load(`20px ${font}`); } catch { /* use fallback */ }
   const out = [];
   for (let i = 0; i < current.sizes.length; i++) {

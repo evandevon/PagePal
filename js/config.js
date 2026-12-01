@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.15.4'; // Answer boxes fit their writing; white outlined typed/said icons
+export const APP_VERSION = '0.15.5'; // NSW Foundation fonts; font drop-down on the worksheet toolbar
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';

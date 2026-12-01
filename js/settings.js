@@ -7,6 +7,7 @@ const DEFAULTS = {
   studentName: '',
   sizeLevels: { text: 0, stamp: 1, ink: 1 }, // small/medium/large (0-2): the last size tapped for each kind
   displayMode: 'dyslexia', // see display-modes.js
+  readFont: '',            // see display-modes.js FONTS; '' = the colour mode's usual font
   voiceName: '',           // '' = pick the best English voice automatically
   speechRate: 0.88,        // same default as Word Helper
   teacherEmail: '',        // pre-fills "Email summary"

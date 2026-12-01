@@ -116,6 +116,11 @@
       </button>
     </div>
     <div class="viewer-tools" role="toolbar" aria-label="Answer tools">
+      <label class="font-pick" title="Font for answers">
+        <span class="visually-hidden">Font</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L10 5l6 14M6.5 14h7"/><path d="M17 11h4M19 9v10"/></svg>
+        <select id="tool-font" aria-label="Font"></select>
+      </label>
       <button id="tool-add" class="tool-btn add-btn when-idle-compact" type="button" aria-haspopup="menu" aria-label="Add" title="Add a tick, cross, circle, drawing or answer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add</span>
@@ -314,7 +319,7 @@
         </button>
       </div>
 
-      <label for="set-mode">Colours and font</label>
+      <label for="set-mode">Colours</label>
       <select id="set-mode"></select>
       <p id="set-mode-desc" class="note"></p>
 
