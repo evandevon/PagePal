@@ -664,9 +664,11 @@ let colorIndex = 0;
 
 /** 'text' (tapping the page types) or 'draw' (finger draws until Done). */
 /** 'text' (press and hold adds things), 'draw' (finger draws) or 'hear' (finger highlights words to hear). */
+let drawMode = 'pen'; // pen, line or erase, while drawing
+
 function setTool(tool) {
   const annot = currentAnnotator();
-  if (annot) annot.setTool(tool);
+  if (annot) { annot.setTool(tool); annot.setDrawMode(drawMode); }
   $('#draw-bar').hidden = tool !== 'draw';
   $('#hear-bar').hidden = tool !== 'hear';
   $('#tool-add').classList.toggle('active', tool === 'draw');
@@ -682,9 +684,35 @@ function startHearing() {
 $('#hear-done').addEventListener('click', () => { tts.stop(); setTool('text'); });
 
 function startDrawing() {
+  setDrawMode('pen');
   setTool('draw');
   toast('Draw with your finger. Two fingers still zoom.', 3000);
 }
+
+/** Pen, straight line or eraser (the buttons in the drawing bar). */
+function setDrawMode(mode) {
+  drawMode = mode;
+  document.querySelectorAll('#draw-bar .draw-mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  const annot = currentAnnotator();
+  if (annot) annot.setDrawMode(mode);
+}
+document.querySelectorAll('#draw-bar .draw-mode').forEach(b => b.addEventListener('click', () => setDrawMode(b.dataset.mode)));
+
+// The drawing, Hear, Listening and Stop reading bars sit at the top of the
+// page, just under PagePal's own bars: at the bottom, Safari's toolbar and
+// messages can cover them.
+function placeTopBars() {
+  let top = 0;
+  document.querySelectorAll('.viewer-bar, .viewer-tools').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.height && r.top < window.innerHeight / 2) top = Math.max(top, r.bottom);
+  });
+  document.documentElement.style.setProperty('--bar-top', (top || 64) + 10 + 'px');
+}
+window.addEventListener('resize', placeTopBars);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', placeTopBars);
+new MutationObserver(placeTopBars).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+placeTopBars();
 
 $('#draw-done').addEventListener('click', () => setTool('text'));
 $('#draw-undo').addEventListener('click', () => currentAnnotator() && currentAnnotator().undo());

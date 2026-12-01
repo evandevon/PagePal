@@ -45,6 +45,14 @@ function inkPath(points) {
 }
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+/** Distance from point (px, py) to the segment (ax, ay)–(bx, by). */
+export function distToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 ? clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1) : 0;
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
 /**
  * Words in the student's answers, in reading order (page, then top to
  * bottom, then left to right). Used for the report and the stats.
@@ -132,6 +140,7 @@ export class Annotator {
     this.items = items.map(i => ({ ...i }));
     this.cb = callbacks;
     this.tool = 'text';
+    this.drawMode = 'pen'; // while drawing: 'pen', 'line' (straight) or 'erase'
     this.color = COLORS[0];
     this.levels = { ...DEFAULT_LEVELS, ...(callbacks.sizeLevels || {}) };
     this.selectedId = null;
@@ -216,6 +225,12 @@ export class Annotator {
     this.tool = tool;
     this.layers.forEach(l => l.classList.toggle('drawing', tool === 'draw' || tool === 'hear'));
     if (tool === 'draw' || tool === 'hear') this.deselect();
+  }
+
+  /** Drawing: 'pen' (freehand), 'line' (straight, from where the finger goes down to where it lifts) or 'erase'. */
+  setDrawMode(mode) {
+    this.drawMode = ['pen', 'line', 'erase'].includes(mode) ? mode : 'pen';
+    this.layers.forEach(l => l.classList.toggle('erasing', this.drawMode === 'erase'));
   }
 
   setColor(color) {
@@ -347,7 +362,7 @@ export class Annotator {
 
   _cancelPress(alsoStroke = false) {
     if (this._press) { clearTimeout(this._press.timer); this._press = null; }
-    if (alsoStroke && this._stroke) { this._stroke.path.closest('svg').remove(); this._stroke = null; }
+    if (alsoStroke && this._stroke) { if (this._stroke.path) this._stroke.path.closest('svg').remove(); this._stroke = null; }
   }
 
   _startStroke(e, pageIndex) {
@@ -356,17 +371,46 @@ export class Annotator {
     this.layers[pageIndex].setPointerCapture(e.pointerId);
     const { fx, fy } = this._pointInPage(e, pageIndex);
     const hear = this.tool === 'hear';
+    if (!hear && this.drawMode === 'erase') {
+      // The eraser is a stroke that removes every drawing it touches.
+      this._stroke = { erase: true, page: pageIndex, pointerId: e.pointerId, path: null, remembered: false };
+      this._eraseAt(e);
+      return;
+    }
     const it = { id: newId(), page: pageIndex, type: 'ink', points: [[fx, fy]], size: hear ? HEAR_SIZE : this.sizeFor('ink'), color: hear ? 'rgb(124, 77, 255)' : this.color };
     const svg = this._inkSvg(it);
     if (hear) svg.classList.add('annot-hear');
     this.layers[pageIndex].appendChild(svg);
-    this._stroke = { it, path: svg.querySelector('path'), pointerId: e.pointerId, hear };
+    this._stroke = { it, path: svg.querySelector('path'), pointerId: e.pointerId, hear, line: !hear && this.drawMode === 'line' };
+  }
+
+  /** Remove the drawings under the eraser (one undo step per swipe). */
+  _eraseAt(e) {
+    const st = this._stroke;
+    const { fx, fy, r } = this._pointInPage(e, st.page);
+    const px = fx * r.width, py = fy * r.height;
+    const reach = 14; // screen pixels around the finger, plus the stroke's own width
+    const hit = this.items.filter(it => it.type === 'ink' && it.page === st.page && it.points.some((p, i, pts) => {
+      const q = pts[i + 1] || p;
+      return distToSegment(px, py, p[0] * r.width, p[1] * r.height, q[0] * r.width, q[1] * r.height) <= reach + (it.size * r.width) / 2;
+    }));
+    if (!hit.length) return;
+    if (!st.remembered) { this._remember(); st.remembered = true; }
+    hit.forEach(it => this._remove(it.id));
+    this._changed();
   }
 
   _extendStroke(e) {
     const st = this._stroke;
     if (e.pointerId !== st.pointerId) return;
+    if (st.erase) { this._eraseAt(e); return; }
     const { fx, fy } = this._pointInPage(e, st.it.page);
+    if (st.line) {
+      // A straight line: the start, and wherever the finger is now.
+      st.it.points = [st.it.points[0], [+fx.toFixed(4), +fy.toFixed(4)]];
+      st.path.setAttribute('d', inkPath(st.it.points));
+      return;
+    }
     const last = st.it.points[st.it.points.length - 1];
     if (Math.hypot(fx - last[0], fy - last[1]) < 0.002) return;
     st.it.points.push([+fx.toFixed(4), +fy.toFixed(4)]);
@@ -376,6 +420,7 @@ export class Annotator {
   _endStroke() {
     const st = this._stroke;
     this._stroke = null;
+    if (st.erase) return;
     if (st.hear) {
       // A highlighter swipe isn't kept: it marks words to read aloud.
       const svg = st.path.closest('svg');

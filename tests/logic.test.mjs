@@ -124,3 +124,12 @@ test('PDF maker: one page per picture, and every cross-reference points at its o
   const entries = text.slice(xrefAt).split('\n').slice(3).filter(l => / n $/.test(l));
   entries.forEach((l, i) => assert.ok(text.slice(Number(l.slice(0, 10))).startsWith(`${i + 1} 0 obj`), `object ${i + 1}`));
 });
+
+import { distToSegment } from '../js/annotate.js';
+
+test('the eraser’s reach: distance from a finger to a stroke segment', () => {
+  assert.equal(distToSegment(5, 5, 0, 0, 10, 0), 5, 'above the middle');
+  assert.equal(distToSegment(-3, 4, 0, 0, 10, 0), 5, 'past the start: to the end point');
+  assert.equal(distToSegment(13, 4, 0, 0, 10, 0), 5, 'past the end');
+  assert.equal(distToSegment(3, 4, 0, 0, 0, 0), 5, 'a dot');
+});

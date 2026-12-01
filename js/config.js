@@ -3,7 +3,7 @@
 // remembered per device by settings.js.
 
 export const APP_NAME = 'PagePal';
-export const APP_VERSION = '0.15.0'; // Classroom Inbox v8: class codes for all classes or a group, class lists kept up to date
+export const APP_VERSION = '0.15.1'; // Straight line and eraser; drawing and listening bars at the top
 
 // Language for dictation and the preferred read-aloud accent.
 export const SPEECH_LANG = 'en-AU';
