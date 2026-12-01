@@ -833,6 +833,9 @@ if (keyboardTalk) {
       }
       wsSession.logPhrase(text, 'dictated');
       scheduleSave();
+      // Read back what was heard, so the student can check it.
+      wsSession.logEvent('dictation_readback');
+      tts.speak(text);
     },
     onEmpty: () => {
       if (wsSession) wsSession.logEvent('dictation_retry');
@@ -949,7 +952,10 @@ function startTalking() {
   talkToggle = true;
   viewerDictation.start();
 }
-$('#talk-stop').addEventListener('click', () => { if (viewerDictation) viewerDictation.stop(); });
+$('#talk-stop').addEventListener('click', () => {
+  tts.unlock(); // inside the tap: lets the iPad read the words back a moment later
+  if (viewerDictation) viewerDictation.stop();
+});
 
 // ── Settings dialog ────────────────────────────────────
 const dialog = $('#settings');
